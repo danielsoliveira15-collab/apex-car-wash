@@ -1,0 +1,2246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Apex Car Wash Simulator — Jogo de Estética Automotiva</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --panel-bg: rgba(15, 23, 42, 0.88);
+      --border-light: rgba(255, 255, 255, 0.14);
+      --accent-orange: #f97316;
+      --accent-amber: #fbbf24;
+      --accent-cyan: #06b6d4;
+      --accent-green: #10b981;
+      --accent-pink: #ec4899;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-dark);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: none;
+      touch-action: none;
+    }
+
+    /* ==================== HUD SUPERIOR ==================== */
+    .top-hud {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: linear-gradient(180deg, rgba(9, 13, 24, 0.94) 0%, rgba(15, 23, 42, 0.78) 100%);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-light);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 14px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border-light);
+      font-weight: 700;
+      font-size: 0.92rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .stat-pill.money {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #34d399;
+    }
+
+    .stat-pill.timer {
+      border-color: rgba(249, 115, 22, 0.45);
+      color: #fdba74;
+      min-width: 96px;
+      justify-content: center;
+    }
+
+    .stat-pill.timer.danger {
+      background: rgba(220, 38, 38, 0.28);
+      border-color: #ef4444;
+      color: #fca5a5;
+      animation: pulseAlert 0.65s infinite alternate;
+    }
+
+    @keyframes pulseAlert {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    /* Barra de Progresso Central */
+    .progress-section {
+      flex: 1;
+      min-width: 210px;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    #stage-hint {
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    #clean-percent {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.95rem;
+      color: #fbbf24;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: rgba(15, 23, 42, 0.95);
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      padding: 2px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #06b6d4 0%, #10b981 55%, #fbbf24 100%);
+      transition: width 0.14s ease-out;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.65);
+    }
+
+    /* Botões de Ação no Topo */
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 13px;
+      border: 1px solid var(--border-light);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn.shop-btn {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      border-color: #fdba74;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4);
+    }
+
+    .icon-btn.shop-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    /* ==================== INDICADOR DE ETAPA FLUTUANTE ==================== */
+    .step-banner {
+      position: relative;
+      z-index: 15;
+      align-self: center;
+      margin-top: 8px;
+      padding: 8px 14px;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      max-width: 96vw;
+    }
+
+    .checklist-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .chk-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #64748b;
+      transition: all 0.2s ease;
+    }
+
+    .chk-pill.active {
+      background: rgba(249, 115, 22, 0.2);
+      border-color: #f97316;
+      color: #fdba74;
+      transform: scale(1.04);
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.35);
+    }
+
+    .chk-pill.done {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+
+    #step-banner-text {
+      color: #38bdf8;
+      font-size: 0.8rem;
+    }
+
+    /* ==================== BARRA INFERIOR DE FERRAMENTAS ==================== */
+    .bottom-dock {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 24px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.6);
+      width: max-content;
+      max-width: 96vw;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 94px;
+      height: 82px;
+      border-radius: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+      padding: 6px;
+    }
+
+    .tool-btn:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #fff;
+    }
+
+    .tool-btn.active {
+      transform: translateY(-8px) scale(1.05);
+      border-color: var(--tool-color, #f97316);
+      background: linear-gradient(180deg, rgba(51, 65, 85, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), 0 0 18px var(--tool-glow, rgba(249, 115, 22, 0.45));
+      color: #fff;
+    }
+
+    .tool-btn.recommended::before {
+      content: 'USE AGORA';
+      position: absolute;
+      top: -10px;
+      background: #10b981;
+      color: #022c22;
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.6);
+      animation: bounceTag 1s infinite alternate;
+    }
+
+    @keyframes bounceTag {
+      from { transform: translateY(0); }
+      to { transform: translateY(-3px); }
+    }
+
+    .tool-key {
+      position: absolute;
+      top: 6px;
+      left: 7px;
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 0.68rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+    }
+
+    .tool-btn.active .tool-key {
+      background: var(--tool-color, #f97316);
+      color: #fff;
+    }
+
+    .tool-icon {
+      font-size: 1.7rem;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .tool-name {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    /* ==================== OVERLAYS / MODAIS ==================== */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(9, 13, 24, 0.86);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      cursor: default;
+    }
+
+    .overlay-screen.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 28px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.88) translateY(14px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .badge-arcade {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(249, 115, 22, 0.16);
+      border: 1px solid rgba(249, 115, 22, 0.45);
+      color: #fb923c;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 2.1rem;
+      font-weight: 700;
+      line-height: 1.12;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .modal-desc {
+      color: #94a3b8;
+      font-size: 0.94rem;
+      line-height: 1.55;
+      margin-bottom: 22px;
+    }
+
+    .how-to-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .how-item {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: #e2e8f0;
+    }
+
+    .how-item span.emoji {
+      font-size: 1.35rem;
+    }
+
+    .primary-cta {
+      width: 100%;
+      padding: 15px 24px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+      color: #fff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.18rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(249, 115, 22, 0.42);
+      transition: transform 0.15s, filter 0.15s;
+    }
+
+    .primary-cta:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+    }
+
+    .secondary-cta {
+      width: 100%;
+      padding: 12px 20px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background 0.15s;
+    }
+
+    .secondary-cta:hover {
+      background: rgba(51, 65, 85, 0.95);
+    }
+
+    /* Resumo de Vitória */
+    .receipt-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      color: #cbd5e1;
+    }
+
+    .receipt-row.total {
+      padding-top: 10px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.18);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #34d399;
+    }
+
+    /* Loja de Upgrades */
+    .shop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+      max-height: 55vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .upgrade-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      text-align: left;
+    }
+
+    .upgrade-info h4 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 2px;
+    }
+
+    .upgrade-info p {
+      font-size: 0.76rem;
+      color: #94a3b8;
+    }
+
+    .upgrade-level {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: #fbbf24;
+    }
+
+    .buy-btn {
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: none;
+      background: #10b981;
+      color: #022c22;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .buy-btn:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: scale(1.03);
+    }
+
+    .buy-btn:disabled {
+      background: #334155;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    /* Responsividade Mobile */
+    @media (max-width: 640px) {
+      .top-hud {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .stat-pill {
+        padding: 5px 9px;
+        font-size: 0.78rem;
+      }
+      .icon-btn {
+        padding: 6px 10px;
+        font-size: 0.78rem;
+      }
+      .progress-section {
+        order: 3;
+        min-width: 100%;
+      }
+      .step-banner {
+        padding: 6px 10px;
+        margin-top: 6px;
+        gap: 4px;
+      }
+      .chk-pill {
+        padding: 2px 7px;
+        font-size: 0.64rem;
+      }
+      #step-banner-text {
+        font-size: 0.72rem;
+        text-align: center;
+      }
+      .bottom-dock {
+        gap: 6px;
+        padding: 7px 9px;
+        border-radius: 20px;
+      }
+      .tool-btn {
+        width: 21vw;
+        max-width: 82px;
+        height: 70px;
+        border-radius: 14px;
+      }
+      .tool-key {
+        display: none;
+      }
+      .tool-icon {
+        font-size: 1.45rem;
+      }
+      .tool-name {
+        font-size: 0.66rem;
+      }
+      .modal-card {
+        padding: 20px 16px;
+        border-radius: 22px;
+      }
+      .modal-title {
+        font-size: 1.65rem;
+      }
+      .how-to-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Canvas Principal -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Superior -->
+    <header class="top-hud">
+      <div class="hud-group">
+        <div class="stat-pill money" title="Seu saldo">
+          <span>💰</span>
+          <span id="hud-money">R$ 0</span>
+        </div>
+        <div class="stat-pill" title="Cliente atual">
+          <span>🚘</span>
+          <span id="hud-level">Cliente #1</span>
+        </div>
+      </div>
+
+      <!-- Barra de Progresso -->
+      <div class="progress-section">
+        <div class="progress-header">
+          <span id="stage-hint">1. Enxágue a lama pesada</span>
+          <span id="clean-percent">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Cronômetro e Botões -->
+      <div class="hud-group">
+        <div class="stat-pill timer" id="timer-pill" title="Tempo restante">
+          <span>⏱️</span>
+          <span id="hud-timer">110s</span>
+        </div>
+        <button class="icon-btn shop-btn" id="open-shop-btn" title="Loja de Upgrades">
+          <span>⚡</span>
+          <span>Upgrades</span>
+        </button>
+        <button class="icon-btn" id="mute-btn" title="Ativar/Desativar Som">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Indicador Visual das 5 Etapas Obrigatórias -->
+    <div class="step-banner" id="step-banner">
+      <div class="checklist-row">
+        <span class="chk-pill active" id="chk-0">1. 💦 Pré-Lavagem</span>
+        <span class="chk-pill" id="chk-1">2. 🫧 Snow Foam</span>
+        <span class="chk-pill" id="chk-2">3. 🧽 Polimento</span>
+        <span class="chk-pill" id="chk-3">4. 💦 Enxágue</span>
+        <span class="chk-pill" id="chk-4">5. 💨 Secagem</span>
+      </div>
+      <span id="step-banner-text">Etapa 1/5: Use o Esguicho (1) para remover a lama pesada — 0%</span>
+    </div>
+
+    <!-- Barra Inferior de Ferramentas -->
+    <nav class="bottom-dock" aria-label="Ferramentas de limpeza">
+      <button class="tool-btn active recommended" data-tool="0" style="--tool-color: #06b6d4; --tool-glow: rgba(6, 182, 212, 0.5);">
+        <span class="tool-key">1</span>
+        <span class="tool-icon">💦</span>
+        <span class="tool-name">Esguicho</span>
+      </button>
+
+      <button class="tool-btn" data-tool="1" style="--tool-color: #ec4899; --tool-glow: rgba(236, 72, 153, 0.5);">
+        <span class="tool-key">2</span>
+        <span class="tool-icon">🫧</span>
+        <span class="tool-name">Snow Foam</span>
+      </button>
+
+      <button class="tool-btn" data-tool="2" style="--tool-color: #f59e0b; --tool-glow: rgba(245, 158, 11, 0.5);">
+        <span class="tool-key">3</span>
+        <span class="tool-icon">🧽</span>
+        <span class="tool-name">Politriz</span>
+      </button>
+
+      <button class="tool-btn" data-tool="3" style="--tool-color: #10b981; --tool-glow: rgba(16, 185, 129, 0.5);">
+        <span class="tool-key">4</span>
+        <span class="tool-icon">💨</span>
+        <span class="tool-name">Secador</span>
+      </button>
+    </nav>
+
+    <!-- ==================== TELA INICIAL ==================== -->
+    <div class="overlay-screen" id="start-screen">
+      <div class="modal-card">
+        <span class="badge-arcade">Estética Automotiva Arcade</span>
+        <h1 class="modal-title">Apex Car Wash Simulator</h1>
+        <p class="modal-desc">
+          Assuma o controle da garagem mais famosa da cidade! Complete todas as 5 etapas de estética automotiva para deixar cada carro impecável.
+        </p>
+
+        <div class="how-to-grid">
+          <div class="how-item">
+            <span class="emoji">💦</span>
+            <div><strong>1. Esguicho:</strong> Tira lama pesada e enxágua espuma.</div>
+          </div>
+          <div class="how-item">
+            <span class="emoji">🫧</span>
+            <div><strong>2. Snow Foam:</strong> Ensaboa e amolece manchas difíceis.</div>
+          </div>
+          <div class="how-item">
+            <span class="emoji">🧽</span>
+            <div><strong>3. Politriz:</strong> Remove micro-riscos e dá brilho espelhado.</div>
+          </div>
+          <div class="how-item">
+            <span class="emoji">💨</span>
+            <div><strong>4. Secador:</strong> Seca as gotas d'água e finaliza o serviço.</div>
+          </div>
+        </div>
+
+        <button class="primary-cta" id="start-game-btn">JOGAR AGORA</button>
+      </div>
+    </div>
+
+    <!-- ==================== TELA DE VITÓRIA DE FASE ==================== -->
+    <div class="overlay-screen hidden" id="victory-screen">
+      <div class="modal-card">
+        <span class="badge-arcade" style="background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #34d399;">Serviço Concluído!</span>
+        <h2 class="modal-title" id="victory-car-title">Hatch Esportivo Brilhando!</h2>
+        <p class="modal-desc" id="victory-subtitle">O cliente ficou impressionado com o acabamento espelhado!</p>
+
+        <div class="receipt-box">
+          <div class="receipt-row">
+            <span>Pagamento do Serviço:</span>
+            <span id="rec-base">R$ 150</span>
+          </div>
+          <div class="receipt-row">
+            <span>Gorjeta por Rapidez (<span id="rec-time-left">25s</span> sobrando):</span>
+            <span id="rec-tip" style="color: #fbbf24;">+ R$ 75</span>
+          </div>
+          <div class="receipt-row total">
+            <span>Total Recebido:</span>
+            <span id="rec-total">R$ 225</span>
+          </div>
+        </div>
+
+        <button class="primary-cta" id="next-level-btn">PRÓXIMO CLIENTE ➔</button>
+        <button class="secondary-cta" id="victory-shop-btn">⚡ Abrir Loja de Upgrades</button>
+      </div>
+    </div>
+
+    <!-- ==================== TELA DE FIM DE TEMPO ==================== -->
+    <div class="overlay-screen hidden" id="gameover-screen">
+      <div class="modal-card">
+        <span class="badge-arcade" style="background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #fca5a5;">Tempo Esgotado!</span>
+        <h2 class="modal-title">O Cliente Foi Embora!</h2>
+        <p class="modal-desc">
+          O cronômetro zerou antes de finalizar o detalhamento completo do veículo. Invista em upgrades para trabalhar mais rápido!
+        </p>
+
+        <div class="receipt-box">
+          <div class="receipt-row">
+            <span>Progresso alcançado:</span>
+            <span id="fail-progress" style="color: #fbbf24; font-weight: 700;">74%</span>
+          </div>
+          <div class="receipt-row">
+            <span>Saldo acumulado:</span>
+            <span id="fail-money" style="color: #34d399; font-weight: 700;">R$ 0</span>
+          </div>
+        </div>
+
+        <button class="primary-cta" id="retry-level-btn">TENTAR NOVAMENTE</button>
+        <button class="secondary-cta" id="gameover-shop-btn">⚡ Melhorar Equipamentos</button>
+      </div>
+    </div>
+
+    <!-- ==================== LOJA DE UPGRADES ==================== -->
+    <div class="overlay-screen hidden" id="shop-screen">
+      <div class="modal-card">
+        <span class="badge-arcade">Equipamentos Profissionais</span>
+        <h2 class="modal-title">Loja de Upgrades</h2>
+        <p class="modal-desc" style="margin-bottom: 14px;">
+          Saldo disponível: <strong id="shop-balance" style="color: #34d399; font-size: 1.1rem;">R$ 0</strong>
+        </p>
+
+        <div class="shop-list" id="shop-list">
+          <!-- Gerado dinamicamente via JS -->
+        </div>
+
+        <button class="primary-cta" id="close-shop-btn">VOLTAR PARA A GARAGEM</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * APEX CAR WASH SIMULATOR — ENGINE COMPLETA EM HTML5 CANVAS & WEB AUDIO
+     * =========================================================================
+     */
+
+    // ==================== 1. SISTEMA DE ÁUDIO SINTETIZADO (WEB AUDIO API) ====================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.lastSprayTime = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playToolSound(toolIndex) {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        if (now - this.lastSprayTime < 0.065) return;
+        this.lastSprayTime = now;
+
+        if (toolIndex === 0 || toolIndex === 3) {
+          // Ruído filtrado (Esguicho de Água ou Secador de Ar)
+          const bufferSize = this.ctx.sampleRate * 0.09;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = toolIndex === 0 ? 'bandpass' : 'lowpass';
+          filter.frequency.value = toolIndex === 0 ? 1800 : 650;
+          filter.Q.value = toolIndex === 0 ? 1.2 : 2.5;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(toolIndex === 0 ? 0.12 : 0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        } else if (toolIndex === 1) {
+          // Bolhas de Espuma (Snow Foam)
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const baseFreq = 380 + Math.random() * 340;
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.65, now + 0.06);
+
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (toolIndex === 2) {
+          // Politriz Orbital
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(140 + Math.random() * 35, now);
+          osc.frequency.linearRampToValueAtTime(190, now + 0.07);
+
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        }
+      }
+
+      playStepComplete() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+          gain.gain.setValueAtTime(0.14, now + idx * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.07);
+          osc.stop(now + idx * 0.07 + 0.24);
+        });
+      }
+
+      playCashRegister() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const notes = [587.33, 880, 1174.66, 1567.98];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.18, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.36);
+        });
+      }
+
+      playUpgradeBuy() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        [440, 660, 880].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.05);
+          gain.gain.setValueAtTime(0.15, now + i * 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.18);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.05);
+          osc.stop(now + i * 0.05 + 0.2);
+        });
+      }
+
+      playGameOver() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        [330, 293.66, 246.94, 196].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.11, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.26);
+        });
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    // ==================== 2. CONFIGURAÇÃO DE VEÍCULOS E UPGRADES ====================
+    const CAR_TYPES = [
+      {
+        id: 'hatch',
+        name: 'Hatch Compacto',
+        length: 360,
+        width: 176,
+        cabinStart: -70,
+        cabinEnd: 95,
+        hoodEnd: -85,
+        trunkStart: 110,
+        basePay: 140,
+        timeLimit: 110
+      },
+      {
+        id: 'sedan',
+        name: 'Sedan Executivo',
+        length: 410,
+        width: 182,
+        cabinStart: -65,
+        cabinEnd: 85,
+        hoodEnd: -80,
+        trunkStart: 105,
+        basePay: 180,
+        timeLimit: 120
+      },
+      {
+        id: 'sport',
+        name: 'Super Esportivo',
+        length: 400,
+        width: 192,
+        cabinStart: -45,
+        cabinEnd: 75,
+        hoodEnd: -60,
+        trunkStart: 95,
+        basePay: 240,
+        timeLimit: 130,
+        hasStripes: true
+      },
+      {
+        id: 'suv',
+        name: 'SUV Familiar',
+        length: 425,
+        width: 196,
+        cabinStart: -60,
+        cabinEnd: 135,
+        hoodEnd: -75,
+        trunkStart: 150,
+        basePay: 270,
+        timeLimit: 140
+      },
+      {
+        id: 'pickup',
+        name: 'Caminhonete 4x4',
+        length: 455,
+        width: 202,
+        cabinStart: -60,
+        cabinEnd: 55,
+        hoodEnd: -75,
+        trunkStart: 65,
+        isPickup: true,
+        basePay: 320,
+        timeLimit: 150
+      }
+    ];
+
+    const CAR_COLORS = [
+      { name: 'Vermelho Corsa', primary: '#ef4444', dark: '#991b1b', light: '#fca5a5', stripe: '#ffffff' },
+      { name: 'Azul Elétrico', primary: '#3b82f6', dark: '#1e3a8a', light: '#93c5fd', stripe: '#facc15' },
+      { name: 'Amarelo Solar', primary: '#eab308', dark: '#854d0e', light: '#fef08a', stripe: '#0f172a' },
+      { name: 'Verde Esmeralda', primary: '#10b981', dark: '#065f46', light: '#6ee7b7', stripe: '#ffffff' },
+      { name: 'Laranja Racing', primary: '#f97316', dark: '#9a3412', light: '#fdba74', stripe: '#0f172a' },
+      { name: 'Roxo Metálico', primary: '#8b5cf6', dark: '#4c1d95', light: '#c4b5fd', stripe: '#38bdf8' },
+      { name: 'Branco Pérola', primary: '#f1f5f9', dark: '#94a3b8', light: '#ffffff', stripe: '#ef4444' }
+    ];
+
+    const UPGRADES_CONFIG = [
+      {
+        id: 'washer',
+        name: '💦 Pressão do Esguicho',
+        desc: 'Aumenta o alcance do jato d\'água na pré-lavagem e enxágue.',
+        baseCost: 120,
+        costMult: 1.65,
+        maxLevel: 5
+      },
+      {
+        id: 'foam',
+        name: '🫧 Canhão Snow Foam Turbo',
+        desc: 'Cobre a lataria com espuma densa muito mais rápido.',
+        baseCost: 140,
+        costMult: 1.65,
+        maxLevel: 5
+      },
+      {
+        id: 'polisher',
+        name: '🧽 Politriz Orbital Pro',
+        desc: 'Remove micro-riscos e manchas difíceis com maior precisão.',
+        baseCost: 160,
+        costMult: 1.7,
+        maxLevel: 5
+      },
+      {
+        id: 'dryer',
+        name: '💨 Secador Industrial',
+        desc: 'Evapora gotículas de água e ativa brilho espelhado veloz.',
+        baseCost: 150,
+        costMult: 1.65,
+        maxLevel: 5
+      }
+    ];
+
+    const STAGE_INFO = [
+      {
+        id: 0,
+        tool: 0,
+        shortHint: '1. Pré-Lavagem (Esguicho)',
+        bannerPrefix: 'Etapa 1/5: Use o Esguicho (1) para remover a lama pesada'
+      },
+      {
+        id: 1,
+        tool: 1,
+        shortHint: '2. Ensaboar (Snow Foam)',
+        bannerPrefix: 'Etapa 2/5: Use o Snow Foam (2) para cobrir o carro de espuma'
+      },
+      {
+        id: 2,
+        tool: 2,
+        shortHint: '3. Polimento (Politriz)',
+        bannerPrefix: 'Etapa 3/5: Passe a Politriz (3) para remover os riscos da pintura'
+      },
+      {
+        id: 3,
+        tool: 0,
+        shortHint: '4. Enxágue (Esguicho)',
+        bannerPrefix: 'Etapa 4/5: Use o Esguicho (1) para enxaguar toda a espuma'
+      },
+      {
+        id: 4,
+        tool: 3,
+        shortHint: '5. Secagem (Secador)',
+        bannerPrefix: 'Etapa 5/5: Use o Secador (4) para secar as gotas d\'água'
+      }
+    ];
+
+    // ==================== 3. ESTADO GLOBAL DO JOGO ====================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      running: false,
+      paused: false,
+      level: 1,
+      money: 0,
+      activeTool: 0,
+      currentStage: 0,
+      stageProgress: 0,
+      overallProgress: 0,
+      maxTime: 110,
+      timeLeft: 110,
+      carType: CAR_TYPES[0],
+      carColor: CAR_COLORS[0],
+      carScale: 1,
+      carAngle: 0,
+      isPortrait: false,
+      carCenterX: 0,
+      carCenterY: 0,
+      pointer: { x: -200, y: -200, down: false, isTouch: false },
+      particles: [],
+      sparkles: [],
+      warningText: '',
+      warningTimer: 0,
+      upgrades: {
+        washer: 1,
+        foam: 1,
+        polisher: 1,
+        dryer: 1
+      }
+    };
+
+    // Camadas Offscreen para pintura procedural e detecção precisa de limpeza
+    const maskCanvas = document.createElement('canvas');
+    const maskCtx = maskCanvas.getContext('2d');
+
+    const mudCanvas = document.createElement('canvas');
+    const mudCtx = mudCanvas.getContext('2d');
+
+    const foamCanvas = document.createElement('canvas');
+    const foamCtx = foamCanvas.getContext('2d');
+
+    const polishCanvas = document.createElement('canvas');
+    const polishCtx = polishCanvas.getContext('2d');
+
+    const waterCanvas = document.createElement('canvas');
+    const waterCtx = waterCanvas.getContext('2d');
+
+    let totalMaskPixels = 1;
+    let lastProgressCheck = 0;
+    let lastFrameTime = performance.now();
+
+    // ==================== 4. REDIMENSIONAMENTO RESPONSIVO ====================
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      state.isPortrait = rect.height > rect.width * 1.1;
+      state.carAngle = state.isPortrait ? -Math.PI / 2 : 0;
+
+      // Centraliza o carro considerando HUD superior e dock inferior no celular
+      const topOffset = state.isPortrait ? 42 : 10;
+      const bottomOffset = state.isPortrait ? 38 : 22;
+      state.carCenterX = rect.width / 2;
+      state.carCenterY = rect.height / 2 + (topOffset - bottomOffset);
+
+      if (state.isPortrait) {
+        // Em tela vertical, o carro fica na vertical (comprimento no eixo Y, largura no eixo X)
+        const availW = rect.width * 0.76;
+        const availH = rect.height * 0.48;
+        const scaleW = availW / (state.carType.width + 45);
+        const scaleH = availH / (state.carType.length + 45);
+        state.carScale = Math.max(0.65, Math.min(1.45, Math.min(scaleW, scaleH)));
+      } else {
+        const availW = rect.width * 0.82;
+        const availH = rect.height * 0.56;
+        const scaleW = availW / (state.carType.length + 50);
+        const scaleH = availH / (state.carType.width + 50);
+        state.carScale = Math.max(0.62, Math.min(1.38, Math.min(scaleW, scaleH)));
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+
+    // ==================== 5. GERAÇÃO DAS CAMADAS DO VEÍCULO ====================
+    function drawCarSilhouettePath(targetCtx, car, offsetX, offsetY) {
+      const halfL = car.length / 2;
+      const halfW = car.width / 2;
+      targetCtx.save();
+      targetCtx.translate(offsetX, offsetY);
+      targetCtx.beginPath();
+      targetCtx.roundRect(-halfL, -halfW, car.length, car.width, 34);
+      targetCtx.restore();
+    }
+
+    function initCarLayers() {
+      const car = state.carType;
+      const pad = 70;
+      const w = car.length + pad * 2;
+      const h = car.width + pad * 2;
+
+      [maskCanvas, mudCanvas, foamCanvas, polishCanvas, waterCanvas].forEach(c => {
+        c.width = w;
+        c.height = h;
+      });
+
+      const cx = w / 2;
+      const cy = h / 2;
+
+      // 1. Máscara exata da carroceria
+      maskCtx.clearRect(0, 0, w, h);
+      drawCarSilhouettePath(maskCtx, car, cx, cy);
+      maskCtx.fillStyle = '#ffffff';
+      maskCtx.fill();
+
+      const maskData = maskCtx.getImageData(0, 0, w, h).data;
+      let count = 0;
+      for (let i = 3; i < maskData.length; i += 4) {
+        if (maskData[i] > 128) count++;
+      }
+      totalMaskPixels = Math.max(1, count);
+
+      // 2. Camada de Lama & Poeira (Etapa 1)
+      mudCtx.clearRect(0, 0, w, h);
+      mudCtx.save();
+      drawCarSilhouettePath(mudCtx, car, cx, cy);
+      mudCtx.clip();
+
+      // Poeira geral uniforme
+      mudCtx.fillStyle = 'rgba(113, 86, 58, 0.58)';
+      mudCtx.fillRect(0, 0, w, h);
+
+      // Respingos pesados de lama nas laterais, capô e para-choques
+      const mudColors = ['rgba(87, 60, 34, 0.88)', 'rgba(120, 85, 50, 0.85)', 'rgba(68, 45, 24, 0.9)'];
+      for (let i = 0; i < 65; i++) {
+        const mx = cx + (Math.random() - 0.5) * car.length;
+        const my = cy + (Math.random() - 0.5) * car.width;
+        const mr = 14 + Math.random() * 26;
+        mudCtx.fillStyle = mudColors[i % mudColors.length];
+        mudCtx.beginPath();
+        mudCtx.arc(mx, my, mr, 0, Math.PI * 2);
+        mudCtx.fill();
+      }
+      mudCtx.restore();
+
+      // 3. Camada de Espuma Snow Foam (começa vazia, preenchida na Etapa 2)
+      foamCtx.clearRect(0, 0, w, h);
+
+      // 4. Camada de Riscos & Opacidade para Polimento (Etapa 3)
+      polishCtx.clearRect(0, 0, w, h);
+      polishCtx.save();
+      drawCarSilhouettePath(polishCtx, car, cx, cy);
+      polishCtx.clip();
+
+      // Véu fosco de oxidação leve na pintura
+      polishCtx.fillStyle = 'rgba(203, 213, 225, 0.32)';
+      polishCtx.fillRect(0, 0, w, h);
+
+      // Micro-riscos (swirl marks) e marcas de piche
+      polishCtx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      polishCtx.lineWidth = 1.6;
+      for (let i = 0; i < 55; i++) {
+        const sx = cx + (Math.random() - 0.5) * (car.length - 30);
+        const sy = cy + (Math.random() - 0.5) * (car.width - 24);
+        const angle = Math.random() * Math.PI;
+        const len = 14 + Math.random() * 22;
+        polishCtx.beginPath();
+        polishCtx.arc(sx, sy, len * 0.5, angle, angle + 1.8);
+        polishCtx.stroke();
+      }
+      polishCtx.restore();
+
+      // 5. Camada de Água / Gotas (preenchida no Enxágue da Etapa 4 e seca na Etapa 5)
+      waterCtx.clearRect(0, 0, w, h);
+    }
+
+    // ==================== 6. DESENHO DO AMBIENTE E DO VEÍCULO ====================
+    function drawGarageBackground(width, height) {
+      // Piso de porcelanato/epóxi escuro da garagem
+      const bgGrad = ctx.createRadialGradient(width / 2, height / 2, 60, width / 2, height / 2, Math.max(width, height) * 0.75);
+      bgGrad.addColorStop(0, '#1e293b');
+      bgGrad.addColorStop(1, '#090d16');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Grade sutil do piso
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+      ctx.lineWidth = 1;
+      const tile = 54;
+      for (let x = (width / 2) % tile; x < width; x += tile) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = (height / 2) % tile; y < height; y += tile) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      // Faixas de box de detalhamento ao redor do carro
+      ctx.save();
+      ctx.translate(state.carCenterX, state.carCenterY);
+      ctx.rotate(state.carAngle);
+      ctx.scale(state.carScale, state.carScale);
+
+      const boxW = state.carType.length + 110;
+      const boxH = state.carType.width + 110;
+
+      // Ralo central sob o carro
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(-boxW / 2 + 24, -boxH / 2 + 24, boxW - 48, boxH - 48, 22);
+      ctx.fill();
+
+      // Bordas zebradas amarelo/preto estilo oficina premium
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.38)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([18, 12]);
+      ctx.beginPath();
+      ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 30);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Iluminação LED hexagonal superior refletida no chão
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-boxW / 2 - 16, -boxH / 2 - 16, boxW + 32, boxH + 32, 38);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawCarBody() {
+      const car = state.carType;
+      const col = state.carColor;
+      const halfL = car.length / 2;
+      const halfW = car.width / 2;
+
+      ctx.save();
+      ctx.translate(state.carCenterX, state.carCenterY);
+      ctx.rotate(state.carAngle);
+      ctx.scale(state.carScale, state.carScale);
+
+      // Sombra projetada do veículo no piso
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.beginPath();
+      ctx.roundRect(-halfL + 6, -halfW + 14, car.length, car.width, 36);
+      ctx.fill();
+
+      // 4 Pneus largos esportivos
+      const wheelPositions = [
+        { x: -halfL + 62, y: -halfW - 5 },
+        { x: -halfL + 62, y: halfW - 9 },
+        { x: halfL - 62, y: -halfW - 5 },
+        { x: halfL - 62, y: halfW - 9 }
+      ];
+      ctx.fillStyle = '#090d16';
+      wheelPositions.forEach(wp => {
+        ctx.beginPath();
+        ctx.roundRect(wp.x - 28, wp.y, 56, 14, 5);
+        ctx.fill();
+      });
+
+      // Carroceria Principal
+      const bodyGrad = ctx.createLinearGradient(0, -halfW, 0, halfW);
+      bodyGrad.addColorStop(0, col.dark);
+      bodyGrad.addColorStop(0.22, col.primary);
+      bodyGrad.addColorStop(0.5, col.light);
+      bodyGrad.addColorStop(0.78, col.primary);
+      bodyGrad.addColorStop(1, col.dark);
+
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.roundRect(-halfL, -halfW, car.length, car.width, 34);
+      ctx.fill();
+
+      // Contorno metálico da lataria
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Faixas Racing (para carros esportivos)
+      if (car.hasStripes) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(-halfL, -halfW, car.length, car.width, 34);
+        ctx.clip();
+        ctx.fillStyle = col.stripe;
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(-halfL, -16, car.length, 11);
+        ctx.fillRect(-halfL, 5, car.length, 11);
+        ctx.restore();
+      }
+
+      // Caçamba (para Caminhonete 4x4)
+      if (car.isPickup) {
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(car.trunkStart, -halfW + 16, halfL - car.trunkStart - 16, car.width - 32, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Capô e vincos aerodinâmicos
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-halfL + 35, -halfW + 26);
+      ctx.lineTo(car.hoodEnd, -halfW + 34);
+      ctx.moveTo(-halfL + 35, halfW - 26);
+      ctx.lineTo(car.hoodEnd, halfW - 34);
+      ctx.stroke();
+
+      // Para-brisa dianteiro
+      const glassGrad = ctx.createLinearGradient(car.cabinStart - 25, -halfW, car.cabinStart + 35, halfW);
+      glassGrad.addColorStop(0, '#0f172a');
+      glassGrad.addColorStop(0.45, '#334155');
+      glassGrad.addColorStop(1, '#0f172a');
+
+      ctx.fillStyle = glassGrad;
+      ctx.beginPath();
+      ctx.moveTo(car.cabinStart - 24, -halfW + 22);
+      ctx.lineTo(car.cabinStart + 26, -halfW + 28);
+      ctx.lineTo(car.cabinStart + 26, halfW - 28);
+      ctx.lineTo(car.cabinStart - 24, halfW - 22);
+      ctx.closePath();
+      ctx.fill();
+
+      // Teto da cabine
+      ctx.fillStyle = col.primary;
+      ctx.beginPath();
+      ctx.roundRect(car.cabinStart + 24, -halfW + 28, car.cabinEnd - car.cabinStart - 24, car.width - 56, 14);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Vidro traseiro
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(car.cabinEnd, -halfW + 28);
+      ctx.lineTo(car.cabinEnd + 22, -halfW + 23);
+      ctx.lineTo(car.cabinEnd + 22, halfW - 23);
+      ctx.lineTo(car.cabinEnd, halfW - 28);
+      ctx.closePath();
+      ctx.fill();
+
+      // Retrovisores laterais
+      ctx.fillStyle = col.primary;
+      ctx.beginPath();
+      ctx.roundRect(car.cabinStart - 6, -halfW - 14, 18, 14, 5);
+      ctx.roundRect(car.cabinStart - 6, halfW, 18, 14, 5);
+      ctx.fill();
+
+      // Faróis dianteiros LED
+      ctx.fillStyle = '#fef08a';
+      ctx.shadowColor = '#fde047';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.roundRect(-halfL + 4, -halfW + 18, 12, 26, 5);
+      ctx.roundRect(-halfL + 4, halfW - 44, 12, 26, 5);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Lanternas traseiras LED
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.roundRect(halfL - 12, -halfW + 20, 9, 28, 4);
+      ctx.roundRect(halfL - 12, halfW - 48, 9, 28, 4);
+      ctx.fill();
+
+      // ==================== RENDERIZAÇÃO DAS CAMADAS DINÂMICAS ====================
+      const offW = mudCanvas.width;
+      const offH = mudCanvas.height;
+
+      // Camada de Polimento (opacidade e micro-riscos)
+      ctx.drawImage(polishCanvas, -offW / 2, -offH / 2);
+
+      // Camada de Lama / Sujeira
+      ctx.drawImage(mudCanvas, -offW / 2, -offH / 2);
+
+      // Camada de Espuma Snow Foam
+      ctx.drawImage(foamCanvas, -offW / 2, -offH / 2);
+
+      // Camada de Água / Gotas
+      ctx.drawImage(waterCanvas, -offW / 2, -offH / 2);
+
+      // ==================== EFEITOS DE BRILHO ESPELHADO ====================
+      state.sparkles.forEach(sp => {
+        ctx.save();
+        ctx.translate(sp.x, sp.y);
+        ctx.globalAlpha = Math.max(0, sp.life);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 12;
+
+        const s = sp.size * (0.6 + Math.sin(sp.life * 8) * 0.4);
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s * 0.25, -s * 0.25);
+        ctx.lineTo(s, 0);
+        ctx.lineTo(s * 0.25, s * 0.25);
+        ctx.lineTo(0, s);
+        ctx.lineTo(-s * 0.25, s * 0.25);
+        ctx.lineTo(-s, 0);
+        ctx.lineTo(-s * 0.25, -s * 0.25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    // ==================== 7. INTERAÇÃO COM FERRAMENTAS E PARTÍCULAS ====================
+    function getEffectivePointerPos(clientX, clientY, isTouch) {
+      // No celular (toque), desloca o bico 42px acima do dedo para o jogador enxergar o que está limpando
+      return {
+        x: clientX,
+        y: isTouch ? clientY - 42 : clientY
+      };
+    }
+
+    function screenToCarLocal(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left - state.carCenterX;
+      const sy = clientY - rect.top - state.carCenterY;
+
+      // Desfaz a rotação do veículo antes de aplicar a escala
+      const cos = Math.cos(-state.carAngle);
+      const sin = Math.sin(-state.carAngle);
+      const rx = sx * cos - sy * sin;
+      const ry = sx * sin + sy * cos;
+
+      const carX = rx / state.carScale;
+      const carY = ry / state.carScale;
+
+      return {
+        x: carX + mudCanvas.width / 2,
+        y: carY + mudCanvas.height / 2
+      };
+    }
+
+    function spawnParticles(clientX, clientY, tool) {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+
+      const count = tool === 2 ? 3 : 5;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 40 + Math.random() * 110;
+        let color = '#38bdf8';
+        let size = 3 + Math.random() * 4;
+
+        if (tool === 1) {
+          color = '#ffffff';
+          size = 5 + Math.random() * 6;
+        } else if (tool === 2) {
+          color = '#fbbf24';
+          size = 2.5 + Math.random() * 3.5;
+        } else if (tool === 3) {
+          color = '#a7f3d0';
+          size = 3 + Math.random() * 4;
+        }
+
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.35 + Math.random() * 0.25,
+          maxLife: 0.55,
+          color,
+          size
+        });
+      }
+    }
+
+    function showStageWarning(msg) {
+      state.warningText = msg;
+      state.warningTimer = 1.6;
+    }
+
+    function applyToolAt(clientX, clientY) {
+      if (!state.running || state.paused) return;
+
+      const local = screenToCarLocal(clientX, clientY);
+      const tool = state.activeTool;
+      const stageCfg = STAGE_INFO[state.currentStage];
+
+      // Calcula raio baseado no nível de upgrade (ritmo mais cadenciado e detalhado)
+      const upgradeLevels = [
+        state.upgrades.washer,
+        state.upgrades.foam,
+        state.upgrades.polisher,
+        state.upgrades.dryer
+      ];
+      const lv = upgradeLevels[tool];
+      const baseRadii = [24, 30, 22, 30];
+      // Bico levemente mais generoso no toque para facilitar precisão no celular
+      const touchBonus = state.pointer.isTouch ? 5 : 0;
+      const radius = (baseRadii[tool] + (lv - 1) * 5 + touchBonus);
+
+      sfx.playToolSound(tool);
+      spawnParticles(clientX, clientY, tool);
+      if (state.pointer.isTouch && navigator.vibrate && Math.random() < 0.25) {
+        navigator.vibrate(8);
+      }
+
+      // Verifica se o jogador está usando a ferramenta recomendada para a etapa atual
+      if (tool !== stageCfg.tool) {
+        showStageWarning(`Use a ferramenta indicada: ${stageCfg.shortHint}!`);
+        return;
+      }
+
+      if (state.currentStage === 0 && tool === 0) {
+        // ETAPA 1: PRÉ-LAVAGEM COM ESGUICHO (Remove lama e poeira gradualmente)
+        mudCtx.save();
+        mudCtx.globalCompositeOperation = 'destination-out';
+        const grad = mudCtx.createRadialGradient(local.x, local.y, radius * 0.15, local.x, local.y, radius);
+        grad.addColorStop(0, 'rgba(0,0,0,0.45)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        mudCtx.fillStyle = grad;
+        mudCtx.beginPath();
+        mudCtx.arc(local.x, local.y, radius, 0, Math.PI * 2);
+        mudCtx.fill();
+        mudCtx.restore();
+
+      } else if (state.currentStage === 1 && tool === 1) {
+        // ETAPA 2: SNOW FOAM (Ensaboa a lataria em camadas suaves)
+        foamCtx.save();
+        foamCtx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+        foamCtx.beginPath();
+        foamCtx.arc(local.x, local.y, radius, 0, Math.PI * 2);
+        foamCtx.fill();
+
+        for (let i = 0; i < 3; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = radius * (0.45 + Math.random() * 0.4);
+          foamCtx.beginPath();
+          foamCtx.arc(local.x + Math.cos(ang) * dist, local.y + Math.sin(ang) * dist, radius * 0.3, 0, Math.PI * 2);
+          foamCtx.fill();
+        }
+
+        foamCtx.globalCompositeOperation = 'destination-in';
+        foamCtx.drawImage(maskCanvas, 0, 0);
+        foamCtx.restore();
+
+      } else if (state.currentStage === 2 && tool === 2) {
+        // ETAPA 3: POLIMENTO TÉCNICO (Exige passadas cuidadosas da politriz para remover riscos e opacidade)
+        polishCtx.save();
+        polishCtx.globalCompositeOperation = 'destination-out';
+        polishCtx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+        polishCtx.beginPath();
+        polishCtx.arc(local.x, local.y, radius, 0, Math.PI * 2);
+        polishCtx.fill();
+        polishCtx.restore();
+
+        // Deixa rastro polido semi-transparente na espuma para feedback visual claro de onde já foi polido
+        foamCtx.save();
+        foamCtx.globalCompositeOperation = 'destination-out';
+        foamCtx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        foamCtx.beginPath();
+        foamCtx.arc(local.x, local.y, radius * 0.85, 0, Math.PI * 2);
+        foamCtx.fill();
+        foamCtx.restore();
+
+        if (Math.random() < 0.25) {
+          state.sparkles.push({
+            x: local.x - mudCanvas.width / 2,
+            y: local.y - mudCanvas.height / 2,
+            life: 0.9,
+            size: 5 + Math.random() * 5
+          });
+        }
+
+      } else if (state.currentStage === 3 && tool === 0) {
+        // ETAPA 4: ENXÁGUE COM ESGUICHO (Remove a espuma gradualmente e deixa a lataria molhada)
+        foamCtx.save();
+        foamCtx.globalCompositeOperation = 'destination-out';
+        foamCtx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        foamCtx.beginPath();
+        foamCtx.arc(local.x, local.y, radius * 1.05, 0, Math.PI * 2);
+        foamCtx.fill();
+        foamCtx.restore();
+
+        // Adiciona água na área enxaguada
+        waterCtx.save();
+        waterCtx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        waterCtx.beginPath();
+        waterCtx.arc(local.x, local.y, radius * 0.9, 0, Math.PI * 2);
+        waterCtx.fill();
+        waterCtx.globalCompositeOperation = 'destination-in';
+        waterCtx.drawImage(maskCanvas, 0, 0);
+        waterCtx.restore();
+
+      } else if (state.currentStage === 4 && tool === 3) {
+        // ETAPA 5: SECAGEM & BRILHO FINAL (Evapora as gotas d'água progressivamente com o jato de ar)
+        waterCtx.save();
+        waterCtx.globalCompositeOperation = 'destination-out';
+        waterCtx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        waterCtx.beginPath();
+        waterCtx.arc(local.x, local.y, radius * 1.05, 0, Math.PI * 2);
+        waterCtx.fill();
+        waterCtx.restore();
+
+        // Gera estrelas de brilho intenso onde já foi seco
+        if (Math.random() < 0.35) {
+          state.sparkles.push({
+            x: local.x - mudCanvas.width / 2,
+            y: local.y - mudCanvas.height / 2,
+            life: 1.1,
+            size: 7 + Math.random() * 8
+          });
+        }
+      }
+    }
+
+    // ==================== 8. CÁLCULO DE PROGRESSO DAS 5 ETAPAS ====================
+    function countActivePixels(targetCtx, alphaThreshold) {
+      const w = maskCanvas.width;
+      const h = maskCanvas.height;
+      const maskData = maskCtx.getImageData(0, 0, w, h).data;
+      const layerData = targetCtx.getImageData(0, 0, w, h).data;
+
+      let active = 0;
+      for (let i = 3; i < maskData.length; i += 16) {
+        if (maskData[i] > 128 && layerData[i] > alphaThreshold) {
+          active++;
+        }
+      }
+      const sampledTotal = Math.max(1, totalMaskPixels / 4);
+      return Math.min(1, active / sampledTotal);
+    }
+
+    function evaluateProgress() {
+      const st = state.currentStage;
+      let pct = 0;
+
+      if (st === 0) {
+        // Etapa 1: Remover lama pesada
+        const mudRatio = countActivePixels(mudCtx, 45);
+        pct = Math.min(100, Math.round(((1 - mudRatio) / 0.94) * 100));
+        if (pct >= 100) {
+          mudCtx.clearRect(0, 0, mudCanvas.width, mudCanvas.height);
+          advanceStage(1);
+          return;
+        }
+      } else if (st === 1) {
+        // Etapa 2: Cobrir carro com Snow Foam
+        const foamRatio = countActivePixels(foamCtx, 80);
+        pct = Math.min(100, Math.round((foamRatio / 0.84) * 100));
+        if (pct >= 100) {
+          advanceStage(2);
+          return;
+        }
+      } else if (st === 2) {
+        // Etapa 3: Polimento Técnico (remover riscos e véu fosco)
+        const polishRatio = countActivePixels(polishCtx, 35);
+        pct = Math.min(100, Math.round(((1 - polishRatio) / 0.93) * 100));
+        if (pct >= 100) {
+          polishCtx.clearRect(0, 0, polishCanvas.width, polishCanvas.height);
+          advanceStage(3);
+          return;
+        }
+      } else if (st === 3) {
+        // Etapa 4: Enxaguar espuma e molhar lataria
+        const foamRatio = countActivePixels(foamCtx, 40);
+        pct = Math.min(100, Math.round(((1 - foamRatio) / 0.94) * 100));
+        if (pct >= 100) {
+          foamCtx.clearRect(0, 0, foamCanvas.width, foamCanvas.height);
+          // Garante gotas visíveis em toda a lataria para a Etapa 5 (Secagem)
+          waterCtx.save();
+          waterCtx.clearRect(0, 0, waterCanvas.width, waterCanvas.height);
+          drawCarSilhouettePath(waterCtx, state.carType, waterCanvas.width / 2, waterCanvas.height / 2);
+          waterCtx.clip();
+          waterCtx.fillStyle = 'rgba(56, 189, 248, 0.34)';
+          waterCtx.fillRect(0, 0, waterCanvas.width, waterCanvas.height);
+          for (let i = 0; i < 85; i++) {
+            const dx = Math.random() * waterCanvas.width;
+            const dy = Math.random() * waterCanvas.height;
+            waterCtx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+            waterCtx.beginPath();
+            waterCtx.arc(dx, dy, 3 + Math.random() * 4.5, 0, Math.PI * 2);
+            waterCtx.fill();
+          }
+          waterCtx.restore();
+          advanceStage(4);
+          return;
+        }
+      } else if (st === 4) {
+        // Etapa 5: Secar toda a água com o Secador
+        const waterRatio = countActivePixels(waterCtx, 35);
+        pct = Math.min(100, Math.round(((1 - waterRatio) / 0.94) * 100));
+        if (pct >= 100) {
+          waterCtx.clearRect(0, 0, waterCanvas.width, waterCanvas.height);
+          completeLevel();
+          return;
+        }
+      }
+
+      state.stageProgress = Math.max(0, pct);
+      state.overallProgress = Math.min(100, Math.round((state.currentStage * 20) + (state.stageProgress * 0.2)));
+      updateHUD();
+    }
+
+    function advanceStage(nextStageIndex) {
+      state.currentStage = nextStageIndex;
+      state.stageProgress = 0;
+      state.overallProgress = nextStageIndex * 20;
+      sfx.playStepComplete();
+      if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+
+      // Seleciona automaticamente a ferramenta da próxima etapa
+      selectTool(STAGE_INFO[nextStageIndex].tool);
+      updateHUD();
+    }
+
+    function updateHUD() {
+      const stageCfg = STAGE_INFO[state.currentStage];
+      document.getElementById('stage-hint').textContent = stageCfg.shortHint;
+      document.getElementById('clean-percent').textContent = `${state.overallProgress}%`;
+      document.getElementById('progress-fill').style.width = `${state.overallProgress}%`;
+
+      document.getElementById('step-banner-text').textContent = `${stageCfg.bannerPrefix} — ${state.stageProgress}%`;
+
+      for (let i = 0; i < 5; i++) {
+        const pill = document.getElementById(`chk-${i}`);
+        pill.classList.remove('active', 'done');
+        if (i < state.currentStage) {
+          pill.classList.add('done');
+        } else if (i === state.currentStage) {
+          pill.classList.add('active');
+        }
+      }
+
+      // Atualiza destaque visual dos botões de ferramenta
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        const tIdx = parseInt(btn.dataset.tool, 10);
+        btn.classList.toggle('recommended', tIdx === stageCfg.tool);
+      });
+    }
+
+    // ==================== 9. CURSOR CUSTOMIZADO DA FERRAMENTA ====================
+    function drawCustomCursor() {
+      const { x, y, down, isTouch } = state.pointer;
+      if (x < 0 || y < 0 || !state.running || state.paused) return;
+      if (isTouch && !down) return;
+
+      const tool = state.activeTool;
+      const upgradeLevels = [
+        state.upgrades.washer,
+        state.upgrades.foam,
+        state.upgrades.polisher,
+        state.upgrades.dryer
+      ];
+      const lv = upgradeLevels[tool];
+      const baseRadii = [24, 30, 22, 30];
+      const touchBonus = isTouch ? 5 : 0;
+      const radius = (baseRadii[tool] + (lv - 1) * 5 + touchBonus) * state.carScale;
+
+      const colors = ['#06b6d4', '#ec4899', '#f59e0b', '#10b981'];
+      const icons = ['💦', '🫧', '🧽', '💨'];
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = colors[tool];
+      ctx.lineWidth = down ? 3.5 : 2;
+      ctx.setLineDash(down ? [] : [6, 5]);
+      ctx.stroke();
+
+      if (down) {
+        ctx.fillStyle = colors[tool] + '22';
+        ctx.fill();
+      }
+
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(icons[tool], x + radius * 0.72, y - radius * 0.72);
+      ctx.restore();
+    }
+
+    // ==================== 10. LOOP PRINCIPAL DE ANIMAÇÃO ====================
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      drawGarageBackground(rect.width, rect.height);
+      drawCarBody();
+
+      // Atualiza e desenha partículas
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Atualiza brilhos na lataria
+      for (let i = state.sparkles.length - 1; i >= 0; i--) {
+        state.sparkles[i].life -= dt * 0.85;
+        if (state.sparkles[i].life <= 0) {
+          state.sparkles.splice(i, 1);
+        }
+      }
+
+      // Aplica ferramenta continuamente enquanto pressionado
+      if (state.running && !state.paused && state.pointer.down) {
+        applyToolAt(state.pointer.x, state.pointer.y);
+        if (now - lastProgressCheck > 160) {
+          lastProgressCheck = now;
+          evaluateProgress();
+        }
+      }
+
+      // Atualiza cronômetro
+      if (state.running && !state.paused) {
+        state.timeLeft -= dt;
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          triggerGameOver();
+        }
+        const timerEl = document.getElementById('hud-timer');
+        const timerPill = document.getElementById('timer-pill');
+        timerEl.textContent = `${Math.ceil(state.timeLeft)}s`;
+        timerPill.classList.toggle('danger', state.timeLeft <= 15);
+      }
+
+      // Aviso flutuante caso use ferramenta errada
+      if (state.warningTimer > 0) {
+        state.warningTimer -= dt;
+        ctx.save();
+        ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        const textW = ctx.measureText(state.warningText).width + 28;
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(rect.width / 2 - textW / 2, rect.height - 132, textW, 34, 12);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(state.warningText, rect.width / 2, rect.height - 110);
+        ctx.restore();
+      }
+
+      drawCustomCursor();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ==================== 11. CONTROLE DE FLUXO DE FASES E MODAIS ====================
+    function startLevel(levelNum) {
+      state.level = levelNum;
+      const typeIdx = (levelNum - 1) % CAR_TYPES.length;
+      const colorIdx = (levelNum * 2 + Math.floor(Math.random() * 3)) % CAR_COLORS.length;
+
+      state.carType = CAR_TYPES[typeIdx];
+      state.carColor = CAR_COLORS[colorIdx];
+
+      // Dificuldade progressiva suave no tempo, garantindo ritmo tranquilo
+      const difficultyReduction = Math.min(25, Math.floor((levelNum - 1) * 1.5));
+      state.maxTime = Math.max(85, state.carType.timeLimit - difficultyReduction);
+      state.timeLeft = state.maxTime;
+
+      document.getElementById('hud-level').textContent = `Cliente #${state.level}`;
+      document.getElementById('hud-money').textContent = `R$ ${state.money}`;
+
+      state.currentStage = 0;
+      state.stageProgress = 0;
+      state.overallProgress = 0;
+      state.particles = [];
+      state.sparkles = [];
+      state.running = true;
+      state.paused = false;
+
+      resizeCanvas();
+      initCarLayers();
+      selectTool(0);
+      updateHUD();
+    }
+
+    function completeLevel() {
+      state.running = false;
+      state.overallProgress = 100;
+      updateHUD();
+      sfx.playCashRegister();
+
+      const basePay = state.carType.basePay + (state.level - 1) * 15;
+      const secondsLeft = Math.ceil(state.timeLeft);
+      const speedTip = Math.round(secondsLeft * 1.5);
+      const totalEarned = basePay + speedTip;
+
+      state.money += totalEarned;
+      document.getElementById('hud-money').textContent = `R$ ${state.money}`;
+
+      document.getElementById('victory-car-title').textContent = `${state.carType.name} Impecável!`;
+      document.getElementById('victory-subtitle').textContent = `Pintura ${state.carColor.name} vitrificada e brilhando como nova!`;
+      document.getElementById('rec-base').textContent = `R$ ${basePay}`;
+      document.getElementById('rec-time-left').textContent = `${secondsLeft}s`;
+      document.getElementById('rec-tip').textContent = `+ R$ ${speedTip}`;
+      document.getElementById('rec-total').textContent = `R$ ${totalEarned}`;
+
+      document.getElementById('victory-screen').classList.remove('hidden');
+    }
+
+    function triggerGameOver() {
+      state.running = false;
+      sfx.playGameOver();
+
+      document.getElementById('fail-progress').textContent = `${state.overallProgress}%`;
+      document.getElementById('fail-money').textContent = `R$ ${state.money}`;
+      document.getElementById('gameover-screen').classList.remove('hidden');
+    }
+
+    function selectTool(toolIdx) {
+      state.activeTool = toolIdx;
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        const idx = parseInt(btn.dataset.tool, 10);
+        btn.classList.toggle('active', idx === toolIdx);
+      });
+    }
+
+    // ==================== 12. LOJA DE UPGRADES ====================
+    function renderShop() {
+      document.getElementById('shop-balance').textContent = `R$ ${state.money}`;
+      const list = document.getElementById('shop-list');
+      list.innerHTML = '';
+
+      UPGRADES_CONFIG.forEach(upg => {
+        const currentLv = state.upgrades[upg.id];
+        const isMax = currentLv >= upg.maxLevel;
+        const cost = Math.round(upg.baseCost * Math.pow(upg.costMult, currentLv - 1));
+
+        const card = document.createElement('div');
+        card.className = 'upgrade-card';
+        card.innerHTML = `
+          <div class="upgrade-info">
+            <h4>${upg.name}</h4>
+            <p>${upg.desc}</p>
+            <span class="upgrade-level">Nível ${currentLv} / ${upg.maxLevel}</span>
+          </div>
+          <button class="buy-btn" ${isMax || state.money < cost ? 'disabled' : ''}>
+            ${isMax ? 'MÁXIMO' : `R$ ${cost}`}
+          </button>
+        `;
+
+        const btn = card.querySelector('.buy-btn');
+        btn.addEventListener('click', () => {
+          if (!isMax && state.money >= cost) {
+            state.money -= cost;
+            state.upgrades[upg.id]++;
+            document.getElementById('hud-money').textContent = `R$ ${state.money}`;
+            sfx.playUpgradeBuy();
+            renderShop();
+          }
+        });
+
+        list.appendChild(card);
+      });
+    }
+
+    function openShop() {
+      state.paused = true;
+      renderShop();
+      document.getElementById('shop-screen').classList.remove('hidden');
+    }
+
+    function closeShop() {
+      document.getElementById('shop-screen').classList.add('hidden');
+      if (state.running) {
+        state.paused = false;
+      }
+    }
+
+    // ==================== 13. EVENTOS DE MOUSE, TOQUE E TECLADO ====================
+    canvas.addEventListener('pointerdown', e => {
+      sfx.init();
+      const isTouch = e.pointerType === 'touch';
+      const pos = getEffectivePointerPos(e.clientX, e.clientY, isTouch);
+      state.pointer.x = pos.x;
+      state.pointer.y = pos.y;
+      state.pointer.isTouch = isTouch;
+      state.pointer.down = true;
+      applyToolAt(pos.x, pos.y);
+      evaluateProgress();
+    });
+
+    window.addEventListener('pointermove', e => {
+      const isTouch = e.pointerType === 'touch';
+      const pos = getEffectivePointerPos(e.clientX, e.clientY, isTouch);
+      state.pointer.x = pos.x;
+      state.pointer.y = pos.y;
+      state.pointer.isTouch = isTouch;
+    });
+
+    window.addEventListener('pointerup', () => {
+      state.pointer.down = false;
+    });
+
+    window.addEventListener('pointercancel', () => {
+      state.pointer.down = false;
+    });
+
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sfx.init();
+        selectTool(parseInt(btn.dataset.tool, 10));
+      });
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.key === '1') selectTool(0);
+      if (e.key === '2') selectTool(1);
+      if (e.key === '3') selectTool(2);
+      if (e.key === '4') selectTool(3);
+    });
+
+    document.getElementById('start-game-btn').addEventListener('click', () => {
+      sfx.init();
+      document.getElementById('start-screen').classList.add('hidden');
+      startLevel(1);
+    });
+
+    document.getElementById('next-level-btn').addEventListener('click', () => {
+      document.getElementById('victory-screen').classList.add('hidden');
+      startLevel(state.level + 1);
+    });
+
+    document.getElementById('retry-level-btn').addEventListener('click', () => {
+      document.getElementById('gameover-screen').classList.add('hidden');
+      startLevel(state.level);
+    });
+
+    document.getElementById('open-shop-btn').addEventListener('click', openShop);
+    document.getElementById('victory-shop-btn').addEventListener('click', openShop);
+    document.getElementById('gameover-shop-btn').addEventListener('click', openShop);
+    document.getElementById('close-shop-btn').addEventListener('click', closeShop);
+
+    document.getElementById('mute-btn').addEventListener('click', e => {
+      const muted = sfx.toggleMute();
+      e.currentTarget.textContent = muted ? '🔇' : '🔊';
+    });
+
+    // ==================== 14. INICIALIZAÇÃO ====================
+    resizeCanvas();
+    initCarLayers();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
